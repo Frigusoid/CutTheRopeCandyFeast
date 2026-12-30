@@ -105,6 +105,35 @@
         }
     }
 
+    function postMouse(data) {
+        const engine = getVm();
+        if (!engine) return;
+        window.__apptivityInternalMousePost = true;
+        try {
+            engine.postIOData("mouse", data);
+        } finally {
+            window.__apptivityInternalMousePost = false;
+        }
+    }
+
+    /**
+     * TurboWarp listens for pointer/touch events on window and writes their
+     * coordinates into its mouse device. Those native one-finger updates run
+     * after our overlay handler and would overwrite the triangle centroid with
+     * a single contact point. Ignore all mouse posts except the centroid posts
+     * made by this script; all other Scratch VM input remains untouched.
+     */
+    function installMouseGuard() {
+        const engine = getVm();
+        if (!engine || engine.__apptivityMouseGuard) return;
+        const originalPostIOData = engine.postIOData.bind(engine);
+        engine.postIOData = (device, data) => {
+            if (device === "mouse" && !window.__apptivityInternalMousePost) return;
+            return originalPostIOData(device, data);
+        };
+        engine.__apptivityMouseGuard = true;
+    }
+
     function postMouseAtStagePoint(stageX, stageY, isDown) {
         const runtime = getRuntime();
         const canvas = getCanvas();
@@ -112,7 +141,7 @@
         const x = (stageX / runtime.stageWidth + 0.5) * canvas.width;
         const y = (0.5 - stageY / runtime.stageHeight) * canvas.height;
         mouseIsDown = isDown;
-        window.vm.postIOData("mouse", {
+        postMouse({
             x,
             y,
             canvasWidth: canvas.width,
@@ -126,7 +155,7 @@
         const canvas = getCanvas();
         if (!canvas) return;
         mouseIsDown = isDown;
-        window.vm.postIOData("mouse", {
+        postMouse({
             x: clamp(point.x, 0, 1) * canvas.width,
             y: clamp(point.y, 0, 1) * canvas.height,
             canvasWidth: canvas.width,
@@ -540,7 +569,9 @@
 
     function waitForReady() {
         const runtime = getRuntime();
-        if (!runtime || !getCanvas()) return;
+        if (!runtime) return;
+        installMouseGuard();
+        if (!getCanvas()) return;
         const omNomTargets = getOmNomTargets();
         if (omNomTargets.length === 0) return;
 
