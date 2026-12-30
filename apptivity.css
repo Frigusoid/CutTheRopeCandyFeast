@@ -130,7 +130,16 @@ html.apptivity-page body {
     background: #ff9b80;
 }
 
+#apptivity-ui[data-count="not-triangle"] .apptivity-hud-count {
+    color: #3b1714;
+    background: #ff9b80;
+}
+
 #apptivity-ui[data-count="too-many"] .apptivity-hud {
+    border-color: rgba(255, 155, 128, 0.68);
+}
+
+#apptivity-ui[data-count="not-triangle"] .apptivity-hud {
     border-color: rgba(255, 155, 128, 0.68);
 }
 
